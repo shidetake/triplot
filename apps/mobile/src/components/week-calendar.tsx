@@ -1194,21 +1194,12 @@ export function WeekCalendar({
           >
             <GestureDetector gesture={ghostPan}>
             <View style={{ width: totalW, height: bodyH }}>
-              {/* 今日の列の地と、他の日を横切る薄い線（どちらも予定の下）。 */}
-              {now && nowCol != null && (
-                <>
-                  <View
-                    pointerEvents="none"
-                    style={[styles.todayBg, { left: nowCol * COL, width: COL }]}
-                  />
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      styles.nowLineFaint,
-                      { top: y(now.minutes), width: totalW },
-                    ]}
-                  />
-                </>
+              {/* 今日の列の地（予定の下）。 */}
+              {nowCol != null && (
+                <View
+                  pointerEvents="none"
+                  style={[styles.todayBg, { left: nowCol * COL, width: COL }]}
+                />
               )}
               {/* 時間グリッド線 */}
               {Array.from({ length: 25 }, (_, h) => (
@@ -1450,15 +1441,15 @@ export function WeekCalendar({
                 });
               })}
 
-              {/* 現在時刻の線（今日の列）。色だけ濃く、太さと縦の位置は他の日の
-                  線と同じにする（ずれると1本の線に見えない）。予定の上に描くが、
-                  押す・掴むのは素通しする。作成中・移動中の枠よりは下。 */}
-              {now && nowCol != null && (
+              {/* 現在時刻の線。全部の日を1本で横切る。不透明にするのは、半透明
+                  だと今日の列の地や予定の上で色が変わって見えるため。予定の上に
+                  描くが、押す・掴むのは素通しする。作成中・移動中の枠よりは下。 */}
+              {now && (
                 <View
                   pointerEvents="none"
                   style={[
                     styles.nowLine,
-                    { top: y(now.minutes), left: nowCol * COL, width: COL },
+                    { top: y(now.minutes), width: totalW },
                   ]}
                 />
               )}
@@ -1591,15 +1582,9 @@ const makeStyles = (t: Theme) =>
     bottom: 0,
     backgroundColor: t.todayBg,
   },
-  nowLineFaint: {
-    position: "absolute",
-    left: 0,
-    height: 1,
-    backgroundColor: t.now,
-    opacity: 0.5,
-  },
   nowLine: {
     position: "absolute",
+    left: 0,
     height: 1,
     backgroundColor: t.now,
   },
