@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { floorToMinute, nowPosition } from "./calendarNow";
+import { floorToMinute, nowLineGaps, nowPosition } from "./calendarNow";
 import { buildSchedule, type ScheduleEvent } from "./schedule";
 
 function flight(
@@ -212,4 +212,48 @@ it("floorToMinute", () => {
   expect(floorToMinute(Date.parse("2026-12-23T14:47:59.999Z"))).toBe(
     Date.parse("2026-12-23T14:47:00Z"),
   );
+});
+
+describe("nowLineGaps", () => {
+  const b = (left: number, width: number, top: number, height: number) => ({
+    left,
+    width,
+    top,
+    height,
+  });
+
+  it("予定に掛からなければ端から端まで1本", () => {
+    expect(nowLineGaps(50, 300, [b(100, 98, 60, 20)])).toEqual([
+      { left: 0, width: 300 },
+    ]);
+  });
+
+  it("予定に掛かる所を除く（並び順は問わない）", () => {
+    expect(
+      nowLineGaps(50, 300, [b(201, 99, 0, 100), b(101, 48, 40, 20)]),
+    ).toEqual([
+      { left: 0, width: 101 },
+      { left: 149, width: 52 },
+    ]);
+  });
+
+  it("重なる予定・中に収まる予定でも二重に数えない", () => {
+    expect(
+      nowLineGaps(50, 300, [
+        b(100, 100, 0, 100),
+        b(120, 20, 0, 100),
+        b(150, 80, 0, 100),
+      ]),
+    ).toEqual([
+      { left: 0, width: 100 },
+      { left: 230, width: 70 },
+    ]);
+  });
+
+  it("上端の行は隠れ、下端のすぐ下の行は隠れない", () => {
+    const block = [b(0, 300, 50, 20)];
+    expect(nowLineGaps(50, 300, block)).toEqual([]);
+    expect(nowLineGaps(69, 300, block)).toEqual([]);
+    expect(nowLineGaps(70, 300, block)).toEqual([{ left: 0, width: 300 }]);
+  });
 });
