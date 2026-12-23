@@ -31,6 +31,7 @@ import {
   movedEventTiming,
   type MovedTiming,
 } from "@triplot/shared/calendarMove";
+import { nowPosition } from "@triplot/shared/calendarNow";
 import {
   HOUR_PX_MIN,
   maxHourPx,
@@ -61,6 +62,7 @@ import { MemberAvatar, type MemberLite } from "@/components/member-avatar";
 import { hapticDrop, hapticPickUp, hapticStep } from "@/lib/haptics";
 import { type Theme, useTheme, useThemedStyles } from "@/lib/theme";
 import { dotStyle } from "@/lib/themeColor";
+import { useNowMinute } from "@/lib/useNowMinute";
 
 const ticketMarkSource = require("../../assets/marks/reservation-ticket.png");
 const checkMarkSource = require("../../assets/marks/reservation-check.png");
@@ -329,6 +331,9 @@ export function WeekCalendar({
     () => new Map(columns.map((c, i) => [c.key, i])),
     [columns],
   );
+  // 今日の列と現在時刻。見ている人の時計で決まる（calendarNow.ts）。
+  const now = nowPosition(schedule, useNowMinute());
+  const nowCol = now ? colIndexByKey.get(now.columnKey)! : null;
   const eventById = useMemo(
     () => new Map(events.map((e) => [e.id, e])),
     [events],
@@ -992,7 +997,14 @@ export function WeekCalendar({
                     key={g.key}
                     style={[styles.dayHeaderCell, { width: w }]}
                   >
-                    <Text style={styles.dayHeaderLabel} numberOfLines={1}>
+                    <Text
+                      style={[
+                        styles.dayHeaderLabel,
+                        g.columns.some((c) => c.key === now?.columnKey) &&
+                          styles.dayHeaderLabelToday,
+                      ]}
+                      numberOfLines={1}
+                    >
                       {g.label}
                     </Text>
                     {g.tzNote ? (
@@ -1027,6 +1039,12 @@ export function WeekCalendar({
                   { height: Math.max(allDayRowCount, 1) * ALLDAY_ROW },
                 ]}
               >
+                {nowCol != null && (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.todayBg, { left: nowCol * COL, width: COL }]}
+                  />
+                )}
                 {/* 長押し中のゴースト（確定するとこの日の終日予定になる）。 */}
                 {allDayGhostCol != null && (
                   <View
@@ -1141,7 +1159,7 @@ export function WeekCalendar({
         <Animated.View style={zoomStyle}>
         <View style={[styles.bodyRow, innerZoomStyle]}>
           {/* 時刻ガター（固定・縦だけスクロール） */}
-          <View style={{ width: GUTTER, height: bodyH }}>
+          <View style={[styles.gutter, { height: bodyH }]}>
             {Array.from({ length: 24 }, (_, h) => (
               <View
                 key={h}
@@ -1152,6 +1170,23 @@ export function WeekCalendar({
                 </Animated.View>
               </View>
             ))}
+            {/* 現在時刻の丸。目盛りの側に置くので、横にスクロールして今日の
+                列が見えていなくても今の時刻が分かる。ピンチ中に潰れないよう、
+                目盛りの文字と同じく伸び縮みを打ち消す。 */}
+            {now && (
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.nowDotAnchor,
+                  { top: y(now.minutes) },
+                  innerTextStyle,
+                ]}
+              >
+                <Animated.View style={zoomTextStyle}>
+                  <View style={styles.nowDot} />
+                </Animated.View>
+              </View>
+            )}
           </View>
 
           {/* 日列（横スクロール） */}
@@ -1166,6 +1201,22 @@ export function WeekCalendar({
           >
             <GestureDetector gesture={ghostPan}>
             <View style={{ width: totalW, height: bodyH }}>
+              {/* 今日の列の地と、他の日を横切る薄い線（どちらも予定の下）。 */}
+              {now && nowCol != null && (
+                <>
+                  <View
+                    pointerEvents="none"
+                    style={[styles.todayBg, { left: nowCol * COL, width: COL }]}
+                  />
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.nowLineFaint,
+                      { top: y(now.minutes), width: totalW },
+                    ]}
+                  />
+                </>
+              )}
               {/* 時間グリッド線 */}
               {Array.from({ length: 25 }, (_, h) => (
                 <View
@@ -1406,6 +1457,18 @@ export function WeekCalendar({
                 });
               })}
 
+              {/* 現在時刻の線（今日の列）。予定の上に描くが、押す・掴むのは
+                  素通しする。作成中・移動中の枠よりは下。 */}
+              {now && nowCol != null && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.nowLine,
+                    { top: y(now.minutes), left: nowCol * COL, width: COL },
+                  ]}
+                />
+              )}
+
               {/* 運んでいる予定。指に付いてくる本体で、置き先の時刻を出す。
                   抜け殻（元の位置）と違い、色は元の予定のまま＝何を運んで
                   いるかが分かる。 */}
@@ -1528,6 +1591,35 @@ const makeStyles = (t: Theme) =>
     paddingHorizontal: 2,
   },
   dayHeaderLabel: { fontSize: 12, fontWeight: "600", color: t.foreground },
+  dayHeaderLabelToday: { color: t.now },
+  todayBg: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    backgroundColor: t.todayBg,
+  },
+  nowLineFaint: {
+    position: "absolute",
+    left: 0,
+    height: 1,
+    backgroundColor: t.now,
+    opacity: 0.5,
+  },
+  nowLine: {
+    position: "absolute",
+    height: 2,
+    marginTop: -1,
+    backgroundColor: t.now,
+  },
+  // 目盛りの数字に被らないよう、境目をまたいで置く（web と同じ）。
+  nowDotAnchor: { position: "absolute", right: -4 },
+  nowDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: t.now,
+    transform: [{ translateY: -4 }],
+  },
   // 日付ラベルと同じく中央揃え（web は親の text-center を継承している）。
   // alignItems だけでは箱が中央に来るだけで、固定幅の箱の中の文字は左端に
   // 寄ったままになる。
@@ -1595,6 +1687,8 @@ const makeStyles = (t: Theme) =>
   },
   body: { flex: 1 },
   bodyRow: { flexDirection: "row" },
+  // 現在時刻の丸が日列との境目をまたぐので、日列より手前に置く。
+  gutter: { width: GUTTER, zIndex: 1 },
   gutterHour: { position: "absolute", right: 4 },
   gutterLabel: {
     fontSize: 10,
