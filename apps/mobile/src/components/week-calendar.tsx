@@ -997,14 +997,7 @@ export function WeekCalendar({
                     key={g.key}
                     style={[styles.dayHeaderCell, { width: w }]}
                   >
-                    <Text
-                      style={[
-                        styles.dayHeaderLabel,
-                        g.columns.some((c) => c.key === now?.columnKey) &&
-                          styles.dayHeaderLabelToday,
-                      ]}
-                      numberOfLines={1}
-                    >
+                    <Text style={styles.dayHeaderLabel} numberOfLines={1}>
                       {g.label}
                     </Text>
                     {g.tzNote ? (
@@ -1457,8 +1450,9 @@ export function WeekCalendar({
                 });
               })}
 
-              {/* 現在時刻の線（今日の列）。予定の上に描くが、押す・掴むのは
-                  素通しする。作成中・移動中の枠よりは下。 */}
+              {/* 現在時刻の線（今日の列）。色だけ濃く、太さと縦の位置は他の日の
+                  線と同じにする（ずれると1本の線に見えない）。予定の上に描くが、
+                  押す・掴むのは素通しする。作成中・移動中の枠よりは下。 */}
               {now && nowCol != null && (
                 <View
                   pointerEvents="none"
@@ -1591,7 +1585,6 @@ const makeStyles = (t: Theme) =>
     paddingHorizontal: 2,
   },
   dayHeaderLabel: { fontSize: 12, fontWeight: "600", color: t.foreground },
-  dayHeaderLabelToday: { color: t.now },
   todayBg: {
     position: "absolute",
     top: 0,
@@ -1607,8 +1600,7 @@ const makeStyles = (t: Theme) =>
   },
   nowLine: {
     position: "absolute",
-    height: 2,
-    marginTop: -1,
+    height: 1,
     backgroundColor: t.now,
   },
   // 目盛りの数字に被らないよう、境目をまたいで置く（web と同じ）。
