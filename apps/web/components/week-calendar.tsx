@@ -1204,18 +1204,12 @@ export function WeekCalendar({
 
           {/* 日カラム領域 */}
           <div className="relative" style={{ width: totalW, height: bodyH }}>
-            {/* 今日の列の地と、他の日を横切る薄い線（どちらも予定の下）。 */}
-            {now && nowCol != null && (
-              <>
-                <div
-                  className={`pointer-events-none absolute top-0 ${TODAY_BG}`}
-                  style={{ left: nowCol * COL, width: COL, height: bodyH }}
-                />
-                <div
-                  className="pointer-events-none absolute left-0 h-px bg-red-600/50 dark:bg-red-400/50"
-                  style={{ top: y(now.minutes), width: totalW }}
-                />
-              </>
+            {/* 今日の列の地（予定の下）。 */}
+            {nowCol != null && (
+              <div
+                className={`pointer-events-none absolute top-0 ${TODAY_BG}`}
+                style={{ left: nowCol * COL, width: COL, height: bodyH }}
+              />
             )}
 
             {/* 時間の横罫線 */}
@@ -1885,18 +1879,14 @@ export function WeekCalendar({
               });
             })()}
 
-            {/* 現在時刻の線（今日の列）。色だけ濃く、太さと縦の位置は他の日の
-                線と同じにする（ずれると1本の線に見えない）。予定の上に描くが、
+            {/* 現在時刻の線。全部の日を1本で横切る。不透明にするのは、半透明だと
+                今日の列の地や予定の上で色が変わって見えるため。予定の上に描くが、
                 押す・掴むのは素通しする。作成中・移動中の枠（z-20 以上）よりは下。 */}
-            {now && nowCol != null && (
+            {now && (
               <div
                 data-now-line
-                className={`pointer-events-none absolute z-10 h-px ${NOW_BG}`}
-                style={{
-                  left: nowCol * COL,
-                  width: COL,
-                  top: y(now.minutes),
-                }}
+                className={`pointer-events-none absolute left-0 z-10 h-px ${NOW_BG}`}
+                style={{ top: y(now.minutes), width: totalW }}
               />
             )}
           </div>
