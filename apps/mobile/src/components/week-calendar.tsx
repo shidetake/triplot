@@ -9,6 +9,7 @@ import {
 import {
   Dimensions,
   Image,
+  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,7 +32,12 @@ import {
   movedEventTiming,
   type MovedTiming,
 } from "@triplot/shared/calendarMove";
-import { nowPosition } from "@triplot/shared/calendarNow";
+import {
+  NOW_LINE_PX,
+  nowLineGaps,
+  nowPosition,
+  type Rect,
+} from "@triplot/shared/calendarNow";
 import {
   HOUR_PX_MIN,
   maxHourPx,
@@ -85,6 +91,9 @@ const SCROLL_CONTENT_STYLE = { paddingBottom: SCROLL_PADDING_BOTTOM };
 const ALLDAY_ROW = 24; // 終日バー1行の高さ
 const HEADER_H = 34; // 日付ヘッダの高さ（TZ注記あり）
 const HEADER_H_COMPACT = 22; // 日付ヘッダの高さ（TZ注記なし＝日付ラベルのみ）
+// 現在時刻の線の太さ。端数の画素にすると、にじんだり時刻によって太さが変わったり
+// するので、整数の画素に揃える（縦の位置も描く所で揃える）。
+const NOW_LINE_H = PixelRatio.roundToNearestPixel(NOW_LINE_PX);
 const MIN_BLOCK = 18; // ブロック最低高さ
 // 角の切り替え（アバター24＋隙間1＋開く印12）の高さ。案内の吹き出しを
 // そのすぐ下に置くのに使う。
@@ -334,6 +343,18 @@ export function WeekCalendar({
   // 今日の列と現在時刻。見ている人の時計で決まる（calendarNow.ts）。
   const now = nowPosition(schedule, useNowMinute());
   const nowCol = now ? colIndexByKey.get(now.columnKey)! : null;
+
+  const nowTop = now
+    ? PixelRatio.roundToNearestPixel((now.minutes / 60) * hourPx)
+    : 0;
+
+  // 現在時刻の線が下をくぐるブロック。ブロックを描く時に同じ矩形を控え、
+  // 最後に描く線がそれを避ける（位置の計算を二重に持たない）。
+  const lineBlocks: Rect[] = [];
+  const underlined = (r: Rect): Rect => {
+    lineBlocks.push(r);
+    return r;
+  };
   const eventById = useMemo(
     () => new Map(events.map((e) => [e.id, e])),
     [events],
@@ -1171,7 +1192,7 @@ export function WeekCalendar({
                 pointerEvents="none"
                 style={[
                   styles.nowDotAnchor,
-                  { top: y(now.minutes) },
+                  { top: nowTop },
                   innerTextStyle,
                 ]}
               >
@@ -1248,10 +1269,12 @@ export function WeekCalendar({
                       styles.eventBlock,
                       ev.isDraft && styles.draftBlock,
                       {
-                        left: ci * COL + lane * laneW + 1,
-                        width: laneW - 2,
-                        top,
-                        height: height - 1,
+                        ...underlined({
+                          left: ci * COL + lane * laneW + 1,
+                          width: laneW - 2,
+                          top,
+                          height: height - 1,
+                        }),
                         backgroundColor: col.bg,
                         opacity: carried ? 0.3 : 1,
                       },
@@ -1394,10 +1417,12 @@ export function WeekCalendar({
                         styles.transitBlock,
                         ev.isDraft && styles.draftBlock,
                         {
-                          left: part.ci * COL + part.lane * laneW + 1,
-                          width: laneW - 2,
-                          top: part.top,
-                          height: part.height - 1,
+                          ...underlined({
+                            left: part.ci * COL + part.lane * laneW + 1,
+                            width: laneW - 2,
+                            top: part.top,
+                            height: part.height - 1,
+                          }),
                           // 移動も同じ＝自分が乗っていない便は薄くする（色で。web と同じ）。
                           backgroundColor: col.bg,
                         },
@@ -1441,19 +1466,6 @@ export function WeekCalendar({
                 });
               })}
 
-              {/* 現在時刻の線。全部の日を1本で横切る。不透明にするのは、半透明
-                  だと今日の列の地や予定の上で色が変わって見えるため。予定の上に
-                  描くが、押す・掴むのは素通しする。作成中・移動中の枠よりは下。 */}
-              {now && (
-                <View
-                  pointerEvents="none"
-                  style={[
-                    styles.nowLine,
-                    { top: y(now.minutes), width: totalW },
-                  ]}
-                />
-              )}
-
               {/* 運んでいる予定。指に付いてくる本体で、置き先の時刻を出す。
                   抜け殻（元の位置）と違い、色は元の予定のまま＝何を運んで
                   いるかが分かる。 */}
@@ -1470,10 +1482,12 @@ export function WeekCalendar({
                         styles.eventBlock,
                         styles.movingBlock,
                         {
-                          left: move.columnIndex * COL + 1,
-                          width: COL - 2,
-                          top: y(move.startMin),
-                          height: Math.max(MIN_BLOCK, y(endMin) - y(move.startMin)) - 1,
+                          ...underlined({
+                            left: move.columnIndex * COL + 1,
+                            width: COL - 2,
+                            top: y(move.startMin),
+                            height: Math.max(MIN_BLOCK, y(endMin) - y(move.startMin)) - 1,
+                          }),
                           backgroundColor: col.bg,
                         },
                       ]}
@@ -1506,10 +1520,12 @@ export function WeekCalendar({
                       style={[
                         styles.ghostBlock,
                         {
-                          left: ghost.columnIndex * COL + lane * laneW + 1,
-                          width: laneW - 2,
-                          top: y(ghost.startMin),
-                          height: hourPx,
+                          ...underlined({
+                            left: ghost.columnIndex * COL + lane * laneW + 1,
+                            width: laneW - 2,
+                            top: y(ghost.startMin),
+                            height: hourPx,
+                          }),
                         },
                       ]}
                     >
@@ -1519,6 +1535,24 @@ export function WeekCalendar({
                     </View>
                   );
                 })()}
+
+              {/* 現在時刻の線。全部の日を1本で横切り、予定の下をくぐる。予定の
+                  無い所は不透明の線、予定に掛かる所はかすかな赤を重ねて透けて
+                  見せる。押す・掴むのは素通しする。作成中・移動中の枠（zIndex
+                  20 以上）よりは下。ブロックの矩形を集め終えた最後に描く。 */}
+              {now && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.nowLine,
+                    { top: nowTop, width: totalW },
+                  ]}
+                >
+                  {nowLineGaps(nowTop, totalW, lineBlocks).map((g) => (
+                    <View key={g.left} style={[styles.nowLineGap, g]} />
+                  ))}
+                </View>
+              )}
             </View>
             </GestureDetector>
           </ScrollView>
@@ -1585,7 +1619,13 @@ const makeStyles = (t: Theme) =>
   nowLine: {
     position: "absolute",
     left: 0,
-    height: 1,
+    height: NOW_LINE_H,
+    backgroundColor: t.nowUnder,
+  },
+  nowLineGap: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
     backgroundColor: t.now,
   },
   // 目盛りの数字に被らないよう、境目をまたいで置く（web と同じ）。
@@ -1595,7 +1635,8 @@ const makeStyles = (t: Theme) =>
     height: 8,
     borderRadius: 4,
     backgroundColor: t.now,
-    transform: [{ translateY: -4 }],
+    // 丸の中心を線の中心に合わせる。
+    transform: [{ translateY: NOW_LINE_H / 2 - 4 }],
   },
   // 日付ラベルと同じく中央揃え（web は親の text-center を継承している）。
   // alignItems だけでは箱が中央に来るだけで、固定幅の箱の中の文字は左端に

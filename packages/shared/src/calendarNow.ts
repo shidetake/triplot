@@ -64,3 +64,38 @@ export const MINUTE_MS = 60_000;
 export function floorToMinute(ms: number): number {
   return Math.floor(ms / MINUTE_MS) * MINUTE_MS;
 }
+
+/**
+ * 現在時刻の線の太さ（px）。3倍の画面で2画素、2倍・1倍の画面で1画素になる値。
+ * 描く側が必ず整数の画素に揃える（端数のまま描くとにじんだり、時刻によって
+ * 太さが変わったりする）。
+ */
+export const NOW_LINE_PX = 2 / 3;
+
+/** 日の列の領域の中での位置と大きさ（px）。 */
+export type Rect = { left: number; width: number; top: number; height: number };
+
+/**
+ * 現在時刻の線のうち、予定に隠れない区間（左から順）。top は線の上端。
+ *
+ * 線を予定の下に敷くだけにしないのは、非公開・自分が参加していない・未確定の
+ * 予定が半透明の色で塗られていて、下の線がほぼそのまま透けるため。
+ */
+export function nowLineGaps(
+  top: number,
+  totalWidth: number,
+  blocks: readonly Rect[],
+): { left: number; width: number }[] {
+  const center = top + NOW_LINE_PX / 2;
+  const covers = blocks
+    .filter((b) => b.top <= center && center < b.top + b.height)
+    .sort((a, b) => a.left - b.left);
+  const gaps: { left: number; width: number }[] = [];
+  let x = 0;
+  for (const b of covers) {
+    if (b.left > x) gaps.push({ left: x, width: b.left - x });
+    x = Math.max(x, b.left + b.width);
+  }
+  if (x < totalWidth) gaps.push({ left: x, width: totalWidth - x });
+  return gaps;
+}

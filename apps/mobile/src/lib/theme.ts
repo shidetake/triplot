@@ -46,6 +46,7 @@ export const lightTheme = {
   // カレンダーの「今」（現在時刻の線・丸と、今日の列の地）。値は
   // destructiveText と同じだが意味が別なので別トークンにする。
   now: "#dc2626", // red-600
+  nowUnder: "rgba(220,38,38,0.1)", // 予定の下をくぐる所の線
   todayBg: "rgba(220,38,38,0.05)",
 };
 
@@ -81,6 +82,7 @@ export const darkTheme: Theme = {
   removeChipText: "#fecaca", // red-200
   linkText: "#60a5fa", // blue-400
   now: "#f87171", // red-400
+  nowUnder: "rgba(248,113,113,0.1)",
   todayBg: "rgba(248,113,113,0.1)",
 };
 
