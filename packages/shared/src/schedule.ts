@@ -255,6 +255,26 @@ export type AllDayBar = {
   row: number;
 };
 
+/**
+ * 見ている人の時計。列を組んだ年表を**絶対時刻で**引けるようにしたもの
+ * （現在時刻の線＝calendarNow.ts が使う）。列の TZ だけでは足りない: 同じ日の
+ * うちに時刻が進んで着く便は列を割らないので、列の途中で時計が替わる。
+ */
+export type ViewerClock = {
+  /** 最初の移動より前の時間帯。手がかりが無い旅行（既定も移動も無い）は null */
+  startTz: string | null;
+  /** 列を組んだ移動。出発順 */
+  legs: {
+    departMs: number;
+    arriveMs: number;
+    departTz: string;
+    arriveTz: string;
+    departColumnKey: string;
+    arriveColumnKey: string;
+    arriveMin: number;
+  }[];
+};
+
 export type Schedule = {
   groups: ColumnGroup[];
   /** groups を平坦化した列（描画順）。終日バーの列範囲はこのindex基準 */
@@ -263,6 +283,7 @@ export type Schedule = {
   transits: PlacedTransit[];
   allDayBars: AllDayBar[];
   allDayRowCount: number;
+  viewerClock: ViewerClock;
   /** 縦方向の表示窓（無駄な時間帯を切る）。分単位 */
   window: { startMin: number; endMin: number };
 };
@@ -362,6 +383,7 @@ export function buildSchedule(
       transits: [],
       allDayBars: [],
       allDayRowCount: 0,
+      viewerClock: { startTz: null, legs: [] },
       window: FULL_DAY_WINDOW,
     };
   }
@@ -927,6 +949,21 @@ export function buildSchedule(
     allDayBars,
     allDayRowCount,
     // 常に 0:00〜24:00。予定に応じた伸縮はしない。
+    viewerClock: {
+      startTz: transits[0]?.startTz ?? opts.defaultTimezone ?? null,
+      legs: transits.map((t) => {
+        const keys = transitColumnKeys.get(t.id)!;
+        return {
+          departMs: wallClockToUtcMs(t.startAt, t.startTz as string),
+          arriveMs: wallClockToUtcMs(t.endAt as string, t.endTz as string),
+          departTz: t.startTz as string,
+          arriveTz: t.endTz as string,
+          departColumnKey: keys.dep,
+          arriveColumnKey: keys.arr,
+          arriveMin: parseWall(t.endAt as string).minutes,
+        };
+      }),
+    },
     window: FULL_DAY_WINDOW,
   };
 }

@@ -30,6 +30,7 @@ import {
   movedEventTiming,
   type MovedTiming,
 } from "@triplot/shared/calendarMove";
+import { nowPosition } from "@triplot/shared/calendarNow";
 import { snapMinutes } from "@triplot/shared/calendarZoom";
 import {
   computeGhostLaneOverrides,
@@ -39,6 +40,7 @@ import { dotStyle, ld } from "@/lib/themeColor";
 
 import { CheckIcon } from "./icons";
 import { ReservationIcon } from "./reservation-icon";
+import { useNowMinute } from "./use-now-minute";
 import { cn } from "@/lib/utils";
 
 // 予約マーカー（タイトル先頭）。意味は凡例（schedule-section）で補足する:
@@ -65,6 +67,9 @@ const HOUR_PX = 29; // 1時間の高さ px（従来48の約6割）
 const SNAP_MIN = snapMinutes(HOUR_PX);
 const ALLDAY_ROW = 22; // 終日バー1行の高さ px
 const MIN_BLOCK = 16; // イベントブロックの最低高さ px
+// 「今」の色（ui-guidelines「セマンティック色」）。今日の列の地と、線・丸。
+const TODAY_BG = "bg-red-600/5 dark:bg-red-400/10";
+const NOW_BG = "bg-red-600 dark:bg-red-400";
 
 // 「時刻の行」と「タイトルの行」の2行が収まるブロックの高さ（px）。
 // 上の余白 2（py-0.5）＋時刻 12.5（text-[10px]・leading-tight）＋
@@ -338,6 +343,11 @@ export function WeekCalendar({
     () => new Map(columns.map((c, i) => [c.key, i])),
     [columns],
   );
+
+  // 今日の列と現在時刻。見ている人の時計で決まる（calendarNow.ts）。
+  const nowMs = useNowMinute();
+  const now = nowMs == null ? null : nowPosition(schedule, nowMs);
+  const nowCol = now ? colIndexByKey.get(now.columnKey)! : null;
 
   // 日跨ぎ／時差移動は同一イベントが複数ブロックに分かれる。CSS の hover:
   // だと乗っているブロックしか光らないので、選択と同様に JS で全ブロックを光らせる。
@@ -891,7 +901,13 @@ export function WeekCalendar({
                 className="relative shrink-0 border-r border-foreground/10 px-1 py-1 text-center"
                 style={{ width: g.columns.length * COL }}
               >
-                <div className="text-xs font-medium text-foreground">
+                <div
+                  className={cn(
+                    "text-xs font-medium text-foreground",
+                    g.columns.some((c) => c.key === now?.columnKey) &&
+                      "text-red-600 dark:text-red-400",
+                  )}
+                >
                   {g.label}
                 </div>
                 {g.tzNote && (
@@ -1072,6 +1088,12 @@ export function WeekCalendar({
                 setAllDayGhost(null);
               }}
             >
+              {nowCol != null && (
+                <div
+                  className={`pointer-events-none absolute inset-y-0 ${TODAY_BG}`}
+                  style={{ left: nowCol * COL, width: COL }}
+                />
+              )}
               {allDayBars.map((b) => {
                 const sel = selectedEventId === b.event.id;
                 const hov = hoveredEventId === b.event.id;
@@ -1166,6 +1188,14 @@ export function WeekCalendar({
             style={{ width: GUTTER, height: bodyH }}
           >
             <div className="relative h-full">
+              {/* 現在時刻の丸。目盛りの側に置くので、横にスクロールして今日の
+                  列が見えていなくても今の時刻が分かる。 */}
+              {now && (
+                <div
+                  className={`absolute -right-1 z-10 h-2 w-2 -translate-y-1/2 rounded-full ${NOW_BG}`}
+                  style={{ top: y(now.minutes) }}
+                />
+              )}
               {hourTicks.map((m) => (
                 <div
                   key={m}
@@ -1180,6 +1210,20 @@ export function WeekCalendar({
 
           {/* 日カラム領域 */}
           <div className="relative" style={{ width: totalW, height: bodyH }}>
+            {/* 今日の列の地と、他の日を横切る薄い線（どちらも予定の下）。 */}
+            {now && nowCol != null && (
+              <>
+                <div
+                  className={`pointer-events-none absolute top-0 ${TODAY_BG}`}
+                  style={{ left: nowCol * COL, width: COL, height: bodyH }}
+                />
+                <div
+                  className="pointer-events-none absolute left-0 h-px bg-red-600/50 dark:bg-red-400/50"
+                  style={{ top: y(now.minutes), width: totalW }}
+                />
+              </>
+            )}
+
             {/* 時間の横罫線 */}
             {hourTicks.map((m) => (
               <div
@@ -1846,6 +1890,20 @@ export function WeekCalendar({
                 );
               });
             })()}
+
+            {/* 現在時刻の線（今日の列）。予定の上に描くが、押す・掴むのは
+                素通しする。作成中・移動中の枠（z-20 以上）よりは下。 */}
+            {now && nowCol != null && (
+              <div
+                data-now-line
+                className={`pointer-events-none absolute z-10 h-0.5 -translate-y-1/2 ${NOW_BG}`}
+                style={{
+                  left: nowCol * COL,
+                  width: COL,
+                  top: y(now.minutes),
+                }}
+              />
+            )}
           </div>
         </div>
       </div>
