@@ -901,13 +901,7 @@ export function WeekCalendar({
                 className="relative shrink-0 border-r border-foreground/10 px-1 py-1 text-center"
                 style={{ width: g.columns.length * COL }}
               >
-                <div
-                  className={cn(
-                    "text-xs font-medium text-foreground",
-                    g.columns.some((c) => c.key === now?.columnKey) &&
-                      "text-red-600 dark:text-red-400",
-                  )}
-                >
+                <div className="text-xs font-medium text-foreground">
                   {g.label}
                 </div>
                 {g.tzNote && (
@@ -1891,12 +1885,13 @@ export function WeekCalendar({
               });
             })()}
 
-            {/* 現在時刻の線（今日の列）。予定の上に描くが、押す・掴むのは
-                素通しする。作成中・移動中の枠（z-20 以上）よりは下。 */}
+            {/* 現在時刻の線（今日の列）。色だけ濃く、太さと縦の位置は他の日の
+                線と同じにする（ずれると1本の線に見えない）。予定の上に描くが、
+                押す・掴むのは素通しする。作成中・移動中の枠（z-20 以上）よりは下。 */}
             {now && nowCol != null && (
               <div
                 data-now-line
-                className={`pointer-events-none absolute z-10 h-0.5 -translate-y-1/2 ${NOW_BG}`}
+                className={`pointer-events-none absolute z-10 h-px ${NOW_BG}`}
                 style={{
                   left: nowCol * COL,
                   width: COL,

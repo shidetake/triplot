@@ -43,7 +43,7 @@ export const lightTheme = {
   // 値は addAccent と同じだが意味が別なので別トークンにする（ui-guidelines の
   // 「意味→見た目」の向きで持つ原則）。
   linkText: "#2563eb", // blue-600
-  // カレンダーの「今」（今日の日付・現在時刻の線と、今日の列の地）。値は
+  // カレンダーの「今」（現在時刻の線・丸と、今日の列の地）。値は
   // destructiveText と同じだが意味が別なので別トークンにする。
   now: "#dc2626", // red-600
   todayBg: "rgba(220,38,38,0.05)",
