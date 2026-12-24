@@ -9,9 +9,10 @@
   "preview_urls": false,
   "compatibility_date": "2026-06-08",
   // 平文の変数。ここに無いものはデプロイの時に消える（ダッシュボードで足さない）。
+  // staging は叩かない（STAGING_RETRY_ENDPOINT_URL を置かない）。プレビューは毎回ほぼ
+  // コールドスタートになり、毎分叩くだけで Vercel の無料枠の CPU を使い切る。
   "vars": {
-    "RETRY_ENDPOINT_URL": "https://triplot.app/api/cron/retry-extract",
-    "STAGING_RETRY_ENDPOINT_URL": "https://triplot-git-staging-hdtks-projects.vercel.app/api/cron/retry-extract"
+    "RETRY_ENDPOINT_URL": "https://triplot.app/api/cron/retry-extract"
   },
   "triggers": { "crons": ["* * * * *"] },
   "observability": {
