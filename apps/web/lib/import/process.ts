@@ -1188,7 +1188,7 @@ async function monthlyExtractCount(
 // （docs/design/billing.md）、ここは許容する。カウンタを持って厳密にする案は
 // 採らない — 実データとカウンタがずれる方が厄介。
 // next_retry_at は消す: 枠切れは時間をおいても解けないので、再試行の列に
-// 残しても毎分空振りするだけ。翌月に reprocessOverQuota が拾う。
+// 残しても空振りするだけ。翌月に reprocessOverQuota が拾う。
 async function holdIfOverQuota(
   supabase: ServiceClient,
   emailId: string,
@@ -1226,6 +1226,8 @@ export async function extractInBackground(
 }
 
 // まだ抽出していないメール（status='pending'）を古い順に1通ずつ処理する。
+// **拾う条件を変えたら、DB の has_due_inbound_work も合わせる**（心拍 Worker は
+// それが真の時だけここを動かす。retryDueErrors も同じ）。
 // 受信時（そのユーザぶんだけ）と、毎分の cron（全ユーザ）から呼ぶ。
 //
 // **排他は1通ごとに attemptExtraction が取る。** ここは直列に回すだけ。入口が
@@ -1403,7 +1405,8 @@ export async function retryDueErrors(
 
 // 月間上限で保留された over_quota 行を、枠が空いた分だけ抽出する（翌月の自動再抽出）。
 // 枠はユーザ単位で「CAP − 当月抽出数」。月替わりでカウントが 0 に戻ると drain される。
-// retry と同じく Cloudflare の毎分 cron から呼ぶ＝「保留中の抽出を reconcile」する。
+// retry と同じ入口（retry-extract）から呼ぶ。over_quota は「仕事」に数えないので、
+// 動くのは毎時0分と、ほかに仕事があって叩かれた時＝「保留中の抽出を reconcile」する。
 // retry と同じく、止まる条件は件数ではなく時間（DRAIN_BUDGET_MS）。
 export async function reprocessOverQuota(
   supabase: ServiceClient,
