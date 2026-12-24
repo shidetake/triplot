@@ -30,6 +30,12 @@ import {
   movedEventTiming,
   type MovedTiming,
 } from "@triplot/shared/calendarMove";
+import {
+  NOW_LINE_PX,
+  nowLineGaps,
+  nowPosition,
+  type Rect,
+} from "@triplot/shared/calendarNow";
 import { snapMinutes } from "@triplot/shared/calendarZoom";
 import {
   computeGhostLaneOverrides,
@@ -39,6 +45,7 @@ import { dotStyle, ld } from "@/lib/themeColor";
 
 import { CheckIcon } from "./icons";
 import { ReservationIcon } from "./reservation-icon";
+import { useNowMinute } from "./use-now-minute";
 import { cn } from "@/lib/utils";
 
 // 予約マーカー（タイトル先頭）。意味は凡例（schedule-section）で補足する:
@@ -65,6 +72,20 @@ const HOUR_PX = 29; // 1時間の高さ px（従来48の約6割）
 const SNAP_MIN = snapMinutes(HOUR_PX);
 const ALLDAY_ROW = 22; // 終日バー1行の高さ px
 const MIN_BLOCK = 16; // イベントブロックの最低高さ px
+// 「今」の色（ui-guidelines「セマンティック色」）。今日の列の地と、線・丸。
+const TODAY_BG = "bg-red-600/5 dark:bg-red-400/10";
+const NOW_BG = "bg-red-600 dark:bg-red-400";
+// 予定の下をくぐる所の線（予定の上に重ねる、かすかな赤）。
+const NOW_UNDER_LINE = "text-red-600/10 dark:text-red-400/10";
+const NOW_LINE = "text-red-600 dark:text-red-400";
+// 線の太さは shared の NOW_LINE_PX（2/3px）＝3倍の画面で2画素、2倍・1倍の画面で1画素。高さ 2/3px の箱に
+// すると、縦の端数しだいで Safari の線が1画素に痩せる。大きめの透明な箱の中に
+// 塗れば、箱の丸めで動くのは線の位置（1画素）だけで、太さは変わらない。
+const NOW_LINE_LEAD = 4; // 箱の上端から線まで
+const NOW_LINE_STYLE = {
+  height: NOW_LINE_LEAD * 2,
+  background: `linear-gradient(transparent ${NOW_LINE_LEAD}px, currentColor ${NOW_LINE_LEAD}px ${NOW_LINE_LEAD + NOW_LINE_PX}px, transparent ${NOW_LINE_LEAD + NOW_LINE_PX}px) no-repeat`,
+};
 
 // 「時刻の行」と「タイトルの行」の2行が収まるブロックの高さ（px）。
 // 上の余白 2（py-0.5）＋時刻 12.5（text-[10px]・leading-tight）＋
@@ -338,6 +359,19 @@ export function WeekCalendar({
     () => new Map(columns.map((c, i) => [c.key, i])),
     [columns],
   );
+
+  // 今日の列と現在時刻。見ている人の時計で決まる（calendarNow.ts）。
+  const nowMs = useNowMinute();
+  const now = nowMs == null ? null : nowPosition(schedule, nowMs);
+  const nowCol = now ? colIndexByKey.get(now.columnKey)! : null;
+
+  // 現在時刻の線が下をくぐるブロック。ブロックを描く時に同じ矩形を控え、
+  // 最後に描く線がそれを避ける（位置の計算を二重に持たない）。
+  const lineBlocks: Rect[] = [];
+  const underlined = (r: Rect): Rect => {
+    lineBlocks.push(r);
+    return r;
+  };
 
   // 日跨ぎ／時差移動は同一イベントが複数ブロックに分かれる。CSS の hover:
   // だと乗っているブロックしか光らないので、選択と同様に JS で全ブロックを光らせる。
@@ -1072,6 +1106,12 @@ export function WeekCalendar({
                 setAllDayGhost(null);
               }}
             >
+              {nowCol != null && (
+                <div
+                  className={`pointer-events-none absolute inset-y-0 ${TODAY_BG}`}
+                  style={{ left: nowCol * COL, width: COL }}
+                />
+              )}
               {allDayBars.map((b) => {
                 const sel = selectedEventId === b.event.id;
                 const hov = hoveredEventId === b.event.id;
@@ -1166,6 +1206,17 @@ export function WeekCalendar({
             style={{ width: GUTTER, height: bodyH }}
           >
             <div className="relative h-full">
+              {/* 現在時刻の丸。目盛りの側に置くので、横にスクロールして今日の
+                  列が見えていなくても今の時刻が分かる。 */}
+              {now && (
+                <div
+                  data-now-dot
+                  className={`absolute -right-1 z-10 h-2 w-2 rounded-full ${NOW_BG}`}
+                  // 丸（8px）の中心を線の中心に合わせる（3倍の画面で線は
+                  // 2画素＝2/3px なので、その半分だけ下げる）。
+                  style={{ top: y(now.minutes) + NOW_LINE_PX / 2 - 4 }}
+                />
+              )}
               {hourTicks.map((m) => (
                 <div
                   key={m}
@@ -1180,6 +1231,14 @@ export function WeekCalendar({
 
           {/* 日カラム領域 */}
           <div className="relative" style={{ width: totalW, height: bodyH }}>
+            {/* 今日の列の地（予定の下）。 */}
+            {nowCol != null && (
+              <div
+                className={`pointer-events-none absolute top-0 ${TODAY_BG}`}
+                style={{ left: nowCol * COL, width: COL, height: bodyH }}
+              />
+            )}
+
             {/* 時間の横罫線 */}
             {hourTicks.map((m) => (
               <div
@@ -1446,10 +1505,12 @@ export function WeekCalendar({
                   <div
                     className="pointer-events-none absolute z-20 rounded border border-slate-400 bg-slate-100/50 px-1 py-0.5 text-xs leading-tight text-slate-800"
                     style={{
-                      left: ghost.columnIndex * COL + lane * w + 1,
-                      width: w - 2,
-                      top: y(ghost.startMin),
-                      height: HOUR_PX,
+                      ...underlined({
+                        left: ghost.columnIndex * COL + lane * w + 1,
+                        width: w - 2,
+                        top: y(ghost.startMin),
+                        height: HOUR_PX,
+                      }),
                     }}
                   >
                     <span className="block text-[10px] tabular-nums opacity-70">
@@ -1470,10 +1531,12 @@ export function WeekCalendar({
                   <div
                     className="pointer-events-none absolute z-20 rounded border border-slate-400 bg-slate-100/50 px-1 py-0.5 text-xs leading-tight text-slate-800"
                     style={{
-                      left: pcDrag.columnIndex * COL + lane * w + 1,
-                      width: w - 2,
-                      top: y(pcDrag.startMin),
-                      height: y(pcDrag.endMin) - y(pcDrag.startMin),
+                      ...underlined({
+                        left: pcDrag.columnIndex * COL + lane * w + 1,
+                        width: w - 2,
+                        top: y(pcDrag.startMin),
+                        height: y(pcDrag.endMin) - y(pcDrag.startMin),
+                      }),
                     }}
                   >
                     <span className="block text-[10px] tabular-nums opacity-70">
@@ -1581,10 +1644,12 @@ export function WeekCalendar({
                   onMouseLeave={() => setHoveredEventId(null)}
                   className={`absolute overflow-hidden rounded px-1 py-0.5 text-left text-xs leading-tight ${app.className} ${grabbable ? "touch-none" : ""} ${carried ? "opacity-30" : ""}`}
                   style={{
-                    left: i * COL + lane * w + 1,
-                    width: w - 2,
-                    top,
-                    height: h - 1,
+                    ...underlined({
+                      left: i * COL + lane * w + 1,
+                      width: w - 2,
+                      top,
+                      height: h - 1,
+                    }),
                     ...app.style,
                   }}
                 >
@@ -1634,11 +1699,13 @@ export function WeekCalendar({
                   <div
                     className={`pointer-events-none absolute z-30 overflow-hidden rounded px-1 py-0.5 text-left text-xs leading-tight shadow-lg ${app.className}`}
                     style={{
-                      left: move.columnIndex * COL + 1,
-                      width: COL - 2,
-                      top: y(move.startMin),
-                      height:
-                        Math.max(y(endMin) - y(move.startMin), MIN_BLOCK) - 1,
+                      ...underlined({
+                        left: move.columnIndex * COL + 1,
+                        width: COL - 2,
+                        top: y(move.startMin),
+                        height:
+                          Math.max(y(endMin) - y(move.startMin), MIN_BLOCK) - 1,
+                      }),
                       ...app.style,
                     }}
                   >
@@ -1705,10 +1772,12 @@ export function WeekCalendar({
                       onMouseLeave={() => setHoveredEventId(null)}
                       className={`absolute overflow-hidden rounded px-1 py-0.5 text-left text-xs leading-tight ${baseClass}`}
                       style={{
-                        left: di * COL + lane * w + 1,
-                        width: w - 2,
-                        top: yd,
-                        height: Math.max(ya - yd, MIN_BLOCK),
+                        ...underlined({
+                          left: di * COL + lane * w + 1,
+                          width: w - 2,
+                          top: yd,
+                          height: Math.max(ya - yd, MIN_BLOCK),
+                        }),
                         ...baseStyle,
                       }}
                     >
@@ -1766,10 +1835,12 @@ export function WeekCalendar({
                       onMouseLeave={() => setHoveredEventId(null)}
                       className={`absolute overflow-hidden rounded px-1 py-0.5 text-left text-xs leading-tight ${baseClass}`}
                       style={{
-                        left: di * COL + departLane * wd + 1,
-                        width: wd - 2,
-                        top: yd,
-                        height: Math.max(bodyH - yd, MIN_BLOCK),
+                        ...underlined({
+                          left: di * COL + departLane * wd + 1,
+                          width: wd - 2,
+                          top: yd,
+                          height: Math.max(bodyH - yd, MIN_BLOCK),
+                        }),
                         ...baseStyle,
                       }}
                     >
@@ -1811,10 +1882,12 @@ export function WeekCalendar({
                       onMouseLeave={() => setHoveredEventId(null)}
                       className={`absolute overflow-hidden rounded px-1 py-0.5 text-left text-xs leading-tight ${baseClass}`}
                       style={{
-                        left: ai * COL + arriveLane * wa + 1,
-                        width: wa - 2,
-                        top: 0,
-                        height: Math.max(ya, MIN_BLOCK),
+                        ...underlined({
+                          left: ai * COL + arriveLane * wa + 1,
+                          width: wa - 2,
+                          top: 0,
+                          height: Math.max(ya, MIN_BLOCK),
+                        }),
                         ...baseStyle,
                       }}
                     >
@@ -1846,6 +1919,30 @@ export function WeekCalendar({
                 );
               });
             })()}
+
+            {/* 現在時刻の線。全部の日を1本で横切り、予定の下をくぐる。予定の
+                無い所は不透明の線、予定に掛かる所はかすかな赤を重ねて透けて
+                見せる。押す・掴むのは素通しする。作成中・移動中の枠（z-20
+                以上）よりは下。ブロックの矩形を集め終えた最後に描く。 */}
+            {now && (
+              <div
+                className="pointer-events-none absolute left-0 z-10"
+                style={{ top: y(now.minutes) - NOW_LINE_LEAD, width: totalW }}
+              >
+                <div
+                  data-now-line
+                  className={`absolute inset-x-0 top-0 ${NOW_UNDER_LINE}`}
+                  style={NOW_LINE_STYLE}
+                />
+                {nowLineGaps(y(now.minutes), totalW, lineBlocks).map((g) => (
+                  <div
+                    key={g.left}
+                    className={`absolute top-0 ${NOW_LINE}`}
+                    style={{ ...NOW_LINE_STYLE, ...g }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

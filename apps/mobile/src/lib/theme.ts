@@ -43,6 +43,11 @@ export const lightTheme = {
   // 値は addAccent と同じだが意味が別なので別トークンにする（ui-guidelines の
   // 「意味→見た目」の向きで持つ原則）。
   linkText: "#2563eb", // blue-600
+  // カレンダーの「今」（現在時刻の線・丸と、今日の列の地）。値は
+  // destructiveText と同じだが意味が別なので別トークンにする。
+  now: "#dc2626", // red-600
+  nowUnder: "rgba(220,38,38,0.1)", // 予定の下をくぐる所の線
+  todayBg: "rgba(220,38,38,0.05)",
 };
 
 export type Theme = typeof lightTheme;
@@ -76,6 +81,9 @@ export const darkTheme: Theme = {
   removeChipBg: "rgba(248,113,113,0.2)", // red-400/20
   removeChipText: "#fecaca", // red-200
   linkText: "#60a5fa", // blue-400
+  now: "#f87171", // red-400
+  nowUnder: "rgba(248,113,113,0.1)",
+  todayBg: "rgba(248,113,113,0.1)",
 };
 
 export function useTheme(): Theme {

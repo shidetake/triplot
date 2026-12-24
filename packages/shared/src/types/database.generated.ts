@@ -44,6 +44,7 @@ export type Database = {
           code: string
           description: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           description: string
@@ -60,6 +61,7 @@ export type Database = {
           description: string
           feature: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           description: string
@@ -93,6 +95,7 @@ export type Database = {
           reasoning_tokens: number
           unit_id: string
         }
+        ComputedFields: never
         Insert: {
           cached_input_tokens: number
           cost_usd?: number | null
@@ -133,6 +136,7 @@ export type Database = {
           last_used_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           last_used_at?: string
@@ -150,6 +154,7 @@ export type Database = {
           day: string
           extracted_count: number
         }
+        ComputedFields: never
         Insert: {
           day: string
           extracted_count?: number
@@ -166,6 +171,7 @@ export type Database = {
           id: string
           rotated_at: string
         }
+        ComputedFields: never
         Insert: {
           expires_at: string
           id?: string
@@ -183,6 +189,7 @@ export type Database = {
           locked_until: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           locked_until?: string
           name: string
@@ -198,6 +205,7 @@ export type Database = {
           event_id: string
           member_id: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           member_id: string
@@ -244,6 +252,7 @@ export type Database = {
           tz_disambig_transit_id: string | null
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean
           created_at?: string
@@ -333,6 +342,7 @@ export type Database = {
           sort_order: number
           trip_id: string
         }
+        ComputedFields: never
         Insert: {
           color: string
           created_at?: string
@@ -368,6 +378,7 @@ export type Database = {
           expense_id: string
           member_id: string
         }
+        ComputedFields: never
         Insert: {
           expense_id: string
           member_id: string
@@ -413,6 +424,7 @@ export type Database = {
           tz_disambig_transit_id: string | null
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -512,6 +524,7 @@ export type Database = {
           user_id: string
           viewport: string | null
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           body: string
@@ -556,17 +569,18 @@ export type Database = {
         Row: {
           cache_key: string
           fetched_at: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
           fetched_at?: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           cache_key?: string
           fetched_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -578,6 +592,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -610,9 +625,10 @@ export type Database = {
           expense_id: string | null
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_id: string
@@ -620,7 +636,7 @@ export type Database = {
           expense_id?: string | null
           id?: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           status?: string
         }
         Update: {
@@ -630,7 +646,7 @@ export type Database = {
           expense_id?: string | null
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           status?: string
         }
         Relationships: [
@@ -680,6 +696,7 @@ export type Database = {
           trip_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body_text?: string | null
           diag?: Json | null
@@ -760,7 +777,9 @@ export type Database = {
           trip_id: string
           updated_at: string
           visibility: string
+          can_see_note: boolean | null
         }
+        ComputedFields: "can_see_note"
         Insert: {
           body: string
           created_at?: string
@@ -828,6 +847,7 @@ export type Database = {
           trip_id: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by_member_id: string
@@ -890,6 +910,7 @@ export type Database = {
           seen_count: number
           skipped_unsubscribe: boolean
         }
+        ComputedFields: never
         Insert: {
           first_seen?: string
           host: string
@@ -913,6 +934,7 @@ export type Database = {
           member_id: string
           todo_id: string
         }
+        ComputedFields: never
         Insert: {
           member_id: string
           todo_id: string
@@ -944,6 +966,7 @@ export type Database = {
           member_id: string
           todo_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           member_id: string
@@ -977,6 +1000,7 @@ export type Database = {
           member_id: string
           todo_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           member_id: string
@@ -1018,6 +1042,7 @@ export type Database = {
           trip_id: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           assignee_everyone?: boolean
           created_at?: string
@@ -1075,6 +1100,7 @@ export type Database = {
           token: string
           trip_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by_member_id?: string | null
@@ -1116,6 +1142,7 @@ export type Database = {
           trip_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: number | null
           display_name: string
@@ -1164,6 +1191,7 @@ export type Database = {
           sort_order: number
           trip_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           icon: string
@@ -1201,6 +1229,7 @@ export type Database = {
           start_date: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_currency?: string
@@ -1229,6 +1258,7 @@ export type Database = {
           day: string
           registered_count: number
         }
+        ComputedFields: never
         Insert: {
           active_count?: number | null
           day: string
@@ -1253,6 +1283,7 @@ export type Database = {
           is_anonymous: boolean
           monthly_email_cap_override: number | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1283,9 +1314,12 @@ export type Database = {
     }
     Functions: {
       acquire_note_lock: { Args: { p_note_id: string }; Returns: Json }
-      admin_active_user_count: { Args: never; Returns: number }
+      admin_active_user_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_ai_connections: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           client_name: string
           granted_at: string
@@ -1311,9 +1345,12 @@ export type Database = {
           units: number
         }[]
       }
-      admin_rate_limited_email_count: { Args: never; Returns: number }
+      admin_rate_limited_email_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_user_usage: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cap_override: number
           display_name: string
@@ -1336,14 +1373,22 @@ export type Database = {
         Returns: boolean
       }
       can_see_note: {
-        Args: { p_note: Database["public"]["Tables"]["notes"]["Row"] }
+        Args: {
+          p_note: Omit<
+            Database["public"]["Tables"]["notes"]["Row"],
+            Database["public"]["Tables"]["notes"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       clear_trip_tz_disambig: {
         Args: { p_trip_ids: string[] }
         Returns: undefined
       }
-      compute_active_user_count: { Args: never; Returns: number }
+      compute_active_user_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       copy_trip: {
         Args: {
           p_default_currency: string
@@ -1397,7 +1442,10 @@ export type Database = {
         }
         Returns: string
       }
-      create_guest_upgrade_ticket: { Args: never; Returns: string }
+      create_guest_upgrade_ticket: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       create_note: {
         Args: { p_body: string; p_trip_id: string; p_visibility: string }
         Returns: string
@@ -1444,7 +1492,7 @@ export type Database = {
         Args: { p_category_key: string }
         Returns: string
       }
-      delete_account: { Args: never; Returns: undefined }
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       delete_expense_returning: { Args: { p_id: string }; Returns: Json }
       delete_note_returning: { Args: { p_id: string }; Returns: Json }
       delete_place_returning: { Args: { p_id: string }; Returns: Json }
@@ -1455,7 +1503,7 @@ export type Database = {
         Args: { p_place_id: string }
         Returns: undefined
       }
-      ensure_import_token: { Args: never; Returns: string }
+      ensure_import_token: { Args: Record<PropertyKey, never>; Returns: string }
       ensure_trip_invite: {
         Args: { p_token: string; p_trip_id: string }
         Returns: string
@@ -1490,9 +1538,12 @@ export type Database = {
         }
         Returns: string
       }
-      invoke_apple_client_secret_rotation: { Args: never; Returns: undefined }
+      invoke_apple_client_secret_rotation: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       is_active_trip_member: { Args: { _trip_id: string }; Returns: boolean }
-      is_app_admin: { Args: never; Returns: boolean }
+      is_app_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_own_member: { Args: { _member_id: string }; Returns: boolean }
       is_trip_admin: { Args: { _trip_id: string }; Returns: boolean }
       join_trip_via_invite: {
@@ -1505,14 +1556,17 @@ export type Database = {
       }
       my_member_id: { Args: { p_trip_id: string }; Returns: string }
       nanoid: { Args: { size?: number }; Returns: string }
-      note_lock_lease: { Args: never; Returns: string }
+      note_lock_lease: { Args: Record<PropertyKey, never>; Returns: string }
       peek_invite: { Args: { p_token: string }; Returns: string }
       pick_member_color: { Args: { p_trip_id: string }; Returns: number }
       rebuild_inbound_drafts: {
         Args: { p_email_id: string }
         Returns: undefined
       }
-      record_daily_user_stats: { Args: never; Returns: undefined }
+      record_daily_user_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       record_receipt_link_candidate:
         | {
             Args: { p_host: string; p_sample_url?: string }
