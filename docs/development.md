@@ -136,7 +136,7 @@ npm run test:import-status                      # 取り込みの結果を見る
 
 ### Next.js 16 固有の事情（Next 14/15 の常識を持ち込まない）
 
-- **`proxy.ts`** がリポジトリルートにあり、これが旧 `middleware.ts` の役割。`lib/supabase/proxy.ts` の `updateSession` を呼んで、静的アセット以外の全リクエストで Supabase 認証 cookie をリフレッシュする。export 名は `proxy`（`middleware` ではない）。
+- **`proxy.ts`** がリポジトリルートにあり、これが旧 `middleware.ts` の役割。`lib/supabase/proxy.ts` の `updateSession` を呼んで、静的アセットと、cookie のセッションを使わない入口（cron・メールの受け口・MCP 等）を除く全リクエストで Supabase 認証 cookie をリフレッシュする。**API を足す時、cookie を読まない入口なら `matcher` から除く**（1回ごとに CPU を使う。対象は `lib/proxyMatcher.test.ts` が確かめる）。export 名は `proxy`（`middleware` ではない）。
 - ルートハンドラの `params` は `Promise`。`app/trips/[tripId]/page.tsx` 参照: `params: Promise<{ tripId: string }>` を `await` する。
 - `next/headers` の `cookies()` は async。`await cookies()` する（`lib/supabase/server.ts` 参照）。
 
