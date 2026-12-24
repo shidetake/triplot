@@ -10,8 +10,8 @@ import {
 } from "@/lib/import/process";
 import { createServiceClient } from "@/lib/supabase/service";
 
-// 保留中の抽出を reconcile するエンドポイント。Cloudflare の毎分 cron（心拍 Worker）が
-// 叩く。状態は DB が持ち、ここは「まだ抽出していない pending」「期限の来た error の
+// 保留中の抽出を reconcile するエンドポイント。Cloudflare の心拍 Worker が毎分
+// DB に仕事の有無（has_due_inbound_work）を聞き、ある時と毎時0分に叩く。状態は DB が持ち、ここは「まだ抽出していない pending」「期限の来た error の
 // 再試行」「枠の空いた over_quota の再抽出」を消化する。**件数では区切らず、時間の
 // 予算まで進める**（流量を決めるのはレート制限そのもの）。
 //
