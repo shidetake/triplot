@@ -1538,6 +1538,10 @@ export type Database = {
         }
         Returns: string
       }
+      has_due_inbound_work: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       invoke_apple_client_secret_rotation: {
         Args: Record<PropertyKey, never>
         Returns: undefined

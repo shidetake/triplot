@@ -1,5 +1,6 @@
 // デプロイ: npm run workers:deploy -- retry-heartbeat
-// 秘密の値（CRON_SECRET / STAGING_VERCEL_BYPASS）は Cloudflare 側にだけ置く。
+// 鍵（CRON_SECRET / STAGING_VERCEL_BYPASS / SUPABASE_ANON_KEY / STAGING_SUPABASE_ANON_KEY）は
+// Cloudflare 側にだけ置く。
 // 入れ替える時は: npx wrangler secret put <名前> --config workers/retry-heartbeat/wrangler.jsonc
 {
   "name": "triplot-retry-heartbeat",
@@ -11,7 +12,9 @@
   // 平文の変数。ここに無いものはデプロイの時に消える（ダッシュボードで足さない）。
   "vars": {
     "RETRY_ENDPOINT_URL": "https://triplot.app/api/cron/retry-extract",
-    "STAGING_RETRY_ENDPOINT_URL": "https://triplot-git-staging-hdtks-projects.vercel.app/api/cron/retry-extract"
+    "SUPABASE_URL": "https://cjkiglocsrtnohoxcnfh.supabase.co",
+    "STAGING_RETRY_ENDPOINT_URL": "https://triplot-git-staging-hdtks-projects.vercel.app/api/cron/retry-extract",
+    "STAGING_SUPABASE_URL": "https://xuytnpkvmiduffigimol.supabase.co"
   },
   "triggers": { "crons": ["* * * * *"] },
   "observability": {

@@ -136,7 +136,7 @@ npm run test:import-status                      # 取り込みの結果を見る
 
 ### Next.js 16 固有の事情（Next 14/15 の常識を持ち込まない）
 
-- **`proxy.ts`** がリポジトリルートにあり、これが旧 `middleware.ts` の役割。`lib/supabase/proxy.ts` の `updateSession` を呼んで、静的アセット以外の全リクエストで Supabase 認証 cookie をリフレッシュする。export 名は `proxy`（`middleware` ではない）。
+- **`proxy.ts`** がリポジトリルートにあり、これが旧 `middleware.ts` の役割。`lib/supabase/proxy.ts` の `updateSession` を呼んで、静的アセットと、cookie のセッションを使わない入口（cron・メールの受け口・MCP 等）を除く全リクエストで Supabase 認証 cookie をリフレッシュする。**API を足す時、cookie を読まない入口なら `matcher` から除く**（1回ごとに CPU を使う。対象は `lib/proxyMatcher.test.ts` が確かめる）。export 名は `proxy`（`middleware` ではない）。
 - ルートハンドラの `params` は `Promise`。`app/trips/[tripId]/page.tsx` 参照: `params: Promise<{ tripId: string }>` を `await` する。
 - `next/headers` の `cookies()` は async。`await cookies()` する（`lib/supabase/server.ts` 参照）。
 
@@ -370,7 +370,7 @@ npm run functions:deploy -- <関数の名前>             # 本番
 
 ## Cloudflare の Worker を出す
 
-メールの受け口（`workers/inbound-email`）と、取り込みの再試行を毎分呼ぶ心拍
+メールの受け口（`workers/inbound-email`）と、取り込みの再試行を呼ぶ心拍
 （`workers/retry-heartbeat`）は Cloudflare で動く。どちらも1本で本番と staging の
 両方を受け持つので、**出した瞬間に本番に効く**。main への push では出ない。
 
@@ -379,6 +379,11 @@ npm run workers:deploy -- inbound-email --dry-run   # 送らずに、何が出�
 npm run workers:deploy -- inbound-email
 ```
 
+- 心拍は毎分 Supabase に `has_due_inbound_work` を聞き、真の時だけ Vercel を叩く。
+  Supabase の公開用の鍵を `SUPABASE_ANON_KEY` / `STAGING_SUPABASE_ANON_KEY` として
+  Cloudflare 側に置く（無いと確認に失敗し、10分に1回叩くだけになる）。確認の失敗は
+  Worker のログに `due check failed` と残る。仕組みは
+  [design/import-flow.md](./design/import-flow.md) の「自動リトライ」。
 - 初回だけ `npx wrangler login`（ブラウザで Cloudflare に許可する）。
 - 名前・平文の変数・cron は各 Worker の `wrangler.jsonc` が原本。**ダッシュボードで
   平文の変数を足さない** —— ファイルに無いものは次に出した時に消える。

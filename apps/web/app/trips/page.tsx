@@ -126,8 +126,12 @@ async function TripsSection({ userId }: { userId: string }) {
         <ul className={`space-y-2${proposals.length > 0 ? " mt-6" : ""}`}>
           {trips.map((trip) => (
             <li key={trip.id}>
+              {/* 先読みしない。旅行詳細は毎回サーバーで描くページなので、
+                  先読みすると一覧を開くたびに全部の旅行を描くうえ、結果は
+                  使われず、タップした時に描き直す（本番ビルドで実測）。 */}
               <Link
                 href={`/trips/${trip.id}`}
+                prefetch={false}
                 className="block rounded-lg border border-foreground/10 p-4 transition hover:bg-foreground/10"
               >
                 <div className="font-medium">{trip.title}</div>

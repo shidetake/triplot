@@ -28,7 +28,7 @@ const appleTeamId = "D37LHZNVW3";
 const config: ExpoConfig = {
   name: isStaging ? "Triplot (staging)" : "Triplot",
   slug: "triplot",
-  version: "1.3.0",
+  version: "1.4.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: isStaging ? "triplot-staging" : "triplot",

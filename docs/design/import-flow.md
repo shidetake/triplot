@@ -56,7 +56,7 @@ sequenceDiagram
 ブランチ）の受け口へ、それ以外は本番へ。どちらのアドレスを見せるかは、アプリが繋いでいる
 Supabase で決まる（`importLocalpartFor`）。Preview は Vercel Authentication で守られているので、
 Worker は Protection Bypass for Automation のヘッダを付けて叩く。抽出の再試行を回す心拍 Worker も
-同じく両方を叩く。
+同じく両方を受け持つ。
 
 Worker に届くのは、Cloudflare の Email Routing に規則があるアドレスだけ（`receipts@` と
 `receipts-staging@`。`+<token>` は subaddressing で同じ規則に当たる）。catch-all は無効なので、
@@ -492,7 +492,8 @@ admin 管理ページに出るホストは「既に実績のあるホスト」�
 抽出が**一時的に失敗**（AI Gateway のレート制限など）したら、その場では再試行せず
 `next_retry_at`（解禁時刻）を立てて記録するだけ。真実は DB（`status=error` の行）にあり、
 **Cloudflare の毎分 cron が解禁済みの行を拾って再抽出する**＝状態を見て埋めるリコンサイル型。
-失敗・cron・行は互いに直接話さず DB 越しに協調するので、cron は「叩くだけの独立した心拍」。
+失敗・cron・行は互いに直接話さず DB 越しに協調する。心拍 Worker は毎分「今やる仕事があるか」を
+DB に聞き、ある時だけアプリを叩く。
 
 ```mermaid
 sequenceDiagram
@@ -505,9 +506,11 @@ sequenceDiagram
   API->>DB: status=error, next_retry_at = 解禁時刻（失敗の性質で決める）
 
   loop 毎分
-    HB->>Cron: GET（CRON_SECRET 認証）
-    Cron->>DB: status=error かつ next_retry_at <= now を取得
-    alt 解禁済みの行がある
+    HB->>DB: 今やる仕事があるか
+    DB-->>HB: ある / 無い
+    opt ある、または毎時0分
+      HB->>Cron: GET（CRON_SECRET 認証）
+      Cron->>DB: status=error かつ next_retry_at <= now を取得
       Cron->>API: 再抽出（retryDueErrors）
       alt 成功
         API->>DB: status=extracted（next_retry_at クリア、未確定 draft 行を作り直し）
@@ -562,7 +565,17 @@ sequenceDiagram
   キーにすると全件が同着になり、順番が Postgres の返す順（＝規定なし）に落ちる。実際、本番で
   83 件が同一の値になり、受信順と抽出順が無関係にばらけていた。**溜まっている時こそ順番が
   目に見える**ので、第2キーを必ず置く。
-- **トリガは Cloudflare の毎分 cron だけ**（受信箱を開いた時に動かす案は廃止：`after()` は応答後に
+- **叩く前に DB に聞く**（`has_due_inbound_work`。心拍 Worker が毎分呼ぶ）。仕事が無いのに Vercel の
+  関数を起こすと、それだけで CPU の枠を使う（[`architecture.md`](../architecture.md) の定期実行）。
+  - 真になるのは、抽出していない `pending` か、期限の来た `error` がある時。拾う側（`drainPending` /
+    `retryDueErrors`）と条件を揃える。**片方を変えたらもう片方も変える** — 拾えない行を数えると毎分
+    叩き続け、拾える行を数え落とすと最大1時間待たせる。
+  - 返すのは真偽値だけなので、公開用の鍵で呼べる。Worker に全データを読める鍵を持たせない。
+  - `over_quota` は数えない（枠が空くまで片付かず、数えると毎分叩き続ける）。**毎時0分は確かめずに
+    叩き**、枠の空いた行をそこで拾う。数え落としがあった時の受け皿も兼ねる。
+  - **確認に失敗したら記録し、10分に1回だけ確かめずに叩く。** 確認が壊れても取り込みは止まらず、
+    壊れたまま気付かなくても CPU を使い切らない。受信した瞬間の抽出は心拍を通らないので影響しない。
+- **トリガは Cloudflare の cron だけ**（受信箱を開いた時に動かす案は廃止：`after()` は応答後に
   走るので、確認しに来たユーザに失敗状態をそのまま見せてしまうため筋が悪い）。
 - **手動リトライボタンは置かない**: 失敗直後に押すと同じレート制限に当たるため。
 - **なぜ Cloudflare か**: Vercel Hobby の cron は日次。分単位の自走タイマーが要るのでメール受信と
@@ -705,7 +718,7 @@ stateDiagram-v2
 （× / 受信箱の破棄）→ `dismissed`。マージ・再抽出は **pending の行だけ**を置き換える
 （confirmed/dismissed は不変）。
 
-> `over_quota` は月間上限超過で保留された行。毎分の reconcile（retry-extract）が、ユーザの
+> `over_quota` は月間上限超過で保留された行。毎時の reconcile（retry-extract）が、ユーザの
 > 枠（`CAP − 当月抽出数`）が空いた分だけ少量ずつ再抽出する。月替わりでカウントが 0 に戻ると
 > 自動で drain される（ユーザの再転送は不要）。
 

@@ -79,7 +79,8 @@ flowchart LR
   app -->|抽出 / マージ| gw
   app -->|フィードバック受付確認 / 管理者通知| resend
   cron -->|GET /api/cron/expire-inbound| app
-  heartbeat -->|GET /api/cron/retry-extract| app
+  heartbeat -->|今やる仕事があるか| pg
+  heartbeat -->|ある時だけ GET /api/cron/retry-extract| app
 ```
 
 ## 役割
@@ -87,7 +88,7 @@ flowchart LR
 | サービス | 役割 | 補足 |
 |---|---|---|
 | **Dynadot** | ドメインのレジストラ（`triplot.app` の登録・更新） | ネームサーバは Cloudflare に委任済み。DNS 自体は触らない |
-| **Cloudflare** | DNS（ネームサーバ）＋ メール受信（Email Routing → Email Worker）＋ リトライ心拍（Cron Worker・毎分） | レシート転送メールを受けて Vercel に push。毎分 retry エンドポイントを叩く |
+| **Cloudflare** | DNS（ネームサーバ）＋ メール受信（Email Routing → Email Worker）＋ リトライ心拍（Cron Worker・毎分） | レシート転送メールを受けて Vercel に push。毎分 Supabase に仕事の有無を聞き、ある時だけ retry エンドポイントを叩く |
 | **Vercel** | Next.js 16 アプリのホスティング＋ Cron | リージョン `hnd1`（東京）に固定。`main` に PR が入ると自動デプロイ |
 | **Supabase** | Postgres（+ RLS）＋ Auth | 東京 `ap-northeast-1`。Vercel と同一都市圏に co-locate（RTT 削減） |
 | **Vercel AI Gateway** | LLM アクセス（レシート抽出・マージ判定） | 既定モデル `google/gemini-2.5-flash` |
@@ -128,7 +129,7 @@ People API は写真ごとに `default` フラグを返し、これが生成画�
 | **Vercel Cron** | `/api/cron/expire-inbound` | 日次 | 90日経った未確定/失敗/合体の受信メール行を削除（保持最小化） |
 | **Vercel Cron** | `/api/cron/user-stats-daily` | 日次（UTC 22:00＝日本の朝7時） | 登録ユーザー数・アクティブユーザー数をその日の値として記録（管理ページの推移グラフ） |
 | **Supabase（pg_cron）** | Edge Function `rotate-apple-client-secret` | 週1（月曜 03:00 UTC） | web の「Apple でログイン」の client secret（最長6か月）を、前回から150日経っていたら作り直して認証設定に入れる。失敗したら管理者にメール。本番だけで動く（呼び先を Vault の `apple_secret_rotation_url` に置いた環境だけ） |
-| **Cloudflare Cron Worker** | `/api/cron/retry-extract` | **毎分** | 保留中の抽出を reconcile（期限の来た error を再試行＋枠の空いた over_quota を再抽出） |
+| **Cloudflare Cron Worker** | `/api/cron/retry-extract` | **毎分確かめ、仕事がある時だけ**（毎時0分は必ず） | 保留中の抽出を reconcile（まだ抽出していない pending・期限の来た error・枠の空いた over_quota） |
 
 > **Apple の client secret だけ Supabase の中で回す理由**: 作り直しには Apple の鍵（.p8）と
 > Supabase の管理用トークンが要る。どちらも強い鍵なので、web サーバー（Vercel）や GitHub に
@@ -137,7 +138,13 @@ People API は写真ごとに `default` フラグを返し、これが生成画�
 >
 > **なぜ Vercel と Cloudflare の2系統か**: Vercel Hobby の Cron は各1日1回（プラン全体）なので、分単位が要る
 > リトライは Cloudflare の Cron Worker（毎分・無料・プラン非依存）に逃がす。心拍 Worker は
-> 状態を持たず `/api/cron/retry-extract` を叩くだけの独立ユニット（メール Worker とは別物）。
+> 状態を持たない独立ユニット（メール Worker とは別物）。
+>
+> **なぜ先に Supabase へ聞くか**: Vercel Hobby の CPU の枠は月4時間で、超えると本番の web も
+> 止まる。関数は中身が空振りでも起こすだけで CPU を使い、特にプレビュー（staging）は毎回ほぼ
+> コールドスタートになるので、毎分叩くだけで枠の大半を使う。仕事の有無だけなら DB に1回聞けば
+> 分かるので、Vercel を起こすのは仕事がある時に限る。叩く間隔を空ける形にしないのは、間が空くと
+> 本番もコールドスタートになり、1回あたりの CPU が増えて減らないことがあるため。
 > リトライの設計は [`import-flow.md`](./design/import-flow.md) のリトライ節を参照。
 
 ## 環境（本番／確認）— web・mobile 共通
