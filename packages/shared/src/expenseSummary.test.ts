@@ -171,6 +171,23 @@ describe("calculateExpenseSummary", () => {
     });
   });
 
+  it("0円の費用だけのカテゴリは内訳に出さず、合計も変えない", () => {
+    const zero: SummaryExpense = {
+      visibility: "shared",
+      categoryId: "ride",
+      amountInDefault: 0,
+      payerMemberId: "bob",
+      splittable: true,
+      splitMemberIds: ["alice", "bob"],
+      createdByMemberId: "bob",
+    };
+    expect(calculateExpenseSummary([zero], "bob")).toEqual({
+      personalTotal: 0,
+      tripTotal: 0,
+      byCategory: [],
+    });
+  });
+
   it("カテゴリ別の内訳は旅行合計の降順で、金額の無いカテゴリは出さない", () => {
     const mk = (
       categoryId: string,

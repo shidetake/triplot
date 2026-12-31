@@ -31,6 +31,7 @@ import {
   deriveSplitSelection,
   deriveSplitSubmission,
 } from "@triplot/shared/expenseSplit";
+import { parseExpensePrice } from "@triplot/shared/expensePrice";
 import { formatRate } from "@triplot/shared/formatRate";
 import { initialRate } from "@triplot/shared/import/draftRate";
 import { tzDisplayLabel } from "@triplot/shared/timezones";
@@ -125,6 +126,7 @@ export function ExpenseForm({
   const locale = useLocale();
   const tCommon = useTranslations("common");
   const tCat = useTranslations("categories");
+  const tValidation = useTranslations("validation");
   // 追加したときに付く色（既存のどの色相からも一番離れたもの）。
   const nextCategoryColor = pickCategoryColor(categories.map((c) => c.color));
   const theme = useTheme();
@@ -431,10 +433,10 @@ export function ExpenseForm({
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    const priceNum = Number(price);
+    const priceNum = parseExpensePrice(price);
     const rateNum = localCurrency === defaultCurrency ? 1 : Number(rateInput);
-    if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      setError(`${t("price")}?`);
+    if (priceNum === null) {
+      setError(tValidation("priceInvalid"));
       return;
     }
     if (!Number.isFinite(rateNum) || rateNum <= 0) {

@@ -34,6 +34,7 @@ import {
   ensureTripInvite,
   regenerateTripInvite,
 } from "@triplot/shared/data/invites";
+import { parseExpensePrice } from "@triplot/shared/expensePrice";
 import { generateInviteToken } from "@triplot/shared/invite";
 import { type PlaceInput } from "@triplot/shared/data/place";
 import {
@@ -120,7 +121,7 @@ export async function createExpenseAction(
   }
 
   const localPriceRaw = (formData.get("local_price") as string | null) ?? "";
-  const localPrice = Number.parseFloat(localPriceRaw);
+  const localPrice = parseExpensePrice(localPriceRaw);
   const localCurrency = formData.get("local_currency") as Currency | null;
   const rateRaw = (formData.get("rate_to_default") as string | null) ?? "";
   const rateToDefault = Number.parseFloat(rateRaw);
@@ -160,8 +161,8 @@ export async function createExpenseAction(
     ? []
     : formData.getAll("split_member_ids").map(String);
 
-  if (!Number.isFinite(localPrice) || localPrice <= 0) {
-    return { ok: false, error: t("pricePositive") };
+  if (localPrice === null) {
+    return { ok: false, error: t("priceInvalid") };
   }
   if (!localCurrency || !/^[A-Z]{3}$/.test(localCurrency)) {
     return { ok: false, error: t("selectCurrency") };
@@ -226,7 +227,7 @@ export async function updateExpenseAction(
   }
 
   const localPriceRaw = (formData.get("local_price") as string | null) ?? "";
-  const localPrice = Number.parseFloat(localPriceRaw);
+  const localPrice = parseExpensePrice(localPriceRaw);
   const localCurrency = formData.get("local_currency") as Currency | null;
   const rateRaw = (formData.get("rate_to_default") as string | null) ?? "";
   const rateToDefault = Number.parseFloat(rateRaw);
@@ -263,8 +264,8 @@ export async function updateExpenseAction(
     ? []
     : formData.getAll("split_member_ids").map(String);
 
-  if (!Number.isFinite(localPrice) || localPrice <= 0) {
-    return { ok: false, error: t("pricePositive") };
+  if (localPrice === null) {
+    return { ok: false, error: t("priceInvalid") };
   }
   if (!localCurrency || !/^[A-Z]{3}$/.test(localCurrency)) {
     return { ok: false, error: t("selectCurrency") };

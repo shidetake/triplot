@@ -12,6 +12,17 @@ describe("donutSegments", () => {
     expect(donutSegments([], { circumference: C, gapPx: 2 })).toEqual([]);
   });
 
+  it("0 の切れは描かず、残りの切れの大きさを変えない", () => {
+    const opts = { circumference: C, gapPx: 2 };
+    const paid = [
+      { key: "a", value: 3 },
+      { key: "b", value: 1 },
+    ];
+    expect(donutSegments([...paid, { key: "zero", value: 0 }], opts)).toEqual(
+      donutSegments(paid, opts),
+    );
+  });
+
   it("1切れだけなら切れ目を作らず円周いっぱい", () => {
     expect(
       donutSegments([{ key: "a", value: 5 }], { circumference: C, gapPx: 2 }),

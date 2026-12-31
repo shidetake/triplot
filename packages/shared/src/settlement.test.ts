@@ -17,6 +17,25 @@ describe("calculateSettlements", () => {
     expect(calculateSettlements([], members)).toEqual([]);
   });
 
+  it("0円の費用は精算を変えない（0円だけなら精算なし）", () => {
+    const zero: SettlementExpense = {
+      id: "zero",
+      amount: 0,
+      payerMemberId: "bob",
+      splitMemberIds: ["alice", "bob", "carol"],
+    };
+    const paid: SettlementExpense = {
+      id: "paid",
+      amount: 1000,
+      payerMemberId: "alice",
+      splitMemberIds: ["alice", "bob", "carol"],
+    };
+    expect(calculateSettlements([zero], members)).toEqual([]);
+    expect(calculateSettlements([paid, zero], members)).toEqual(
+      calculateSettlements([paid], members),
+    );
+  });
+
   it("2人で割り勘：alice が 1000 払い、bob と alice で割り勘 → bob が alice に 500", () => {
     const expenses: SettlementExpense[] = [
       {

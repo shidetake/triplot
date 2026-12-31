@@ -420,7 +420,7 @@ const handle = pipeline(
               "Record an expense: who paid, how much, and who shares it. Amounts are in the currency paid; the rate to the trip's settlement currency is taken from rate_to_settlement_currency, else the trip's earlier expenses in that currency, else that day's exchange rate.",
             inputSchema: z.object({
               trip_id: tripId,
-              amount: z.number().positive(),
+              amount: z.number().nonnegative(),
               currency: z.string().describe("3-letter code, like USD."),
               rate_to_settlement_currency: z.number().positive().optional(),
               paid_at: z
@@ -616,7 +616,7 @@ const handle = pipeline(
             inputSchema: z.object({
               trip_id: tripId,
               id: z.string(),
-              amount: z.number().positive().optional(),
+              amount: z.number().nonnegative().optional(),
               currency: z.string().optional(),
               rate_to_settlement_currency: z.number().positive().optional(),
               paid_at: z.string().optional().describe(OFFSET_TIME_HELP),
