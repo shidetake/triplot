@@ -177,6 +177,21 @@ describe("deriveExpenseDraftItems", () => {
     expect(byId.get("d2")).toBe("cat-local");
   });
 
+  it("支払いが0円のレシートも、金額0の下書きになる", () => {
+    const items = deriveExpenseDraftItems(
+      [
+        {
+          id: "d1",
+          email_id: "e1",
+          kind: "expense",
+          payload: receipt({ total: 0, currency: "USD" }),
+        },
+      ],
+      expenseCtx,
+    );
+    expect(items.map((i) => i.initialPrice)).toEqual([0]);
+  });
+
   it("使う日の古い順に並べる（同じ日はレシートの時刻順）", () => {
     // 取り込んだ順（inbound_drafts の created_at）ではなく、旅程の順で
     // 並んでほしい。まとめて転送するとメールの到着順は旅程と無関係になる。

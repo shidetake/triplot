@@ -55,6 +55,14 @@ describe("expenseFieldsFromDraft", () => {
     });
   });
 
+  it("支払いが0円の下書きも、0円のまま費用にする", () => {
+    const f = expenseFieldsFromDraft(
+      expenseDraft({ initialPrice: 0 }),
+      expenseCtx,
+    );
+    expect(f).toMatchObject({ localPrice: 0, rateToDefault: 150 });
+  });
+
   // 費用の並びは paid_at で決まるので、同じ日の支払いは時刻が無いと順番が
   // 付かない。レシートの決済時刻はフォームを開けば時刻欄に入る値で、
   // 連動確定でも同じものが入る。

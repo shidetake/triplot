@@ -243,6 +243,17 @@ describe("deriveAverageRates / toSettlementExpenses", () => {
     tl,
   );
 
+  it("0円の費用もレートは持つので平均に入る（金額では割らない）", () => {
+    const zero = deriveOrderedExpenses(
+      [
+        rawExpense({ id: "z1", local_currency: "USD", local_price: 0, rate_to_default: 150 }),
+        rawExpense({ id: "z2", local_currency: "USD", local_price: 0, rate_to_default: 160 }),
+      ],
+      tl,
+    );
+    expect(deriveAverageRates(zero, "JPY")).toEqual({ JPY: 1, USD: 155 });
+  });
+
   it("通貨ごとの平均レート＋default通貨=1", () => {
     const rates = deriveAverageRates(expenses, "JPY");
     expect(rates.USD).toBe(155);

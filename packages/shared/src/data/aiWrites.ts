@@ -7,6 +7,7 @@ import {
   tzOffsetMinutes,
   formatOffset,
 } from "../aiTime";
+import { isValidExpensePrice } from "../expensePrice";
 import {
   candidateToPlaceInput,
   fetchPlaceDetails,
@@ -470,8 +471,8 @@ export async function aiAddExpense(
   },
   apiKey: string | undefined,
 ): Promise<Result<string>> {
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
-    return err("amount must be a positive number.");
+  if (!isValidExpensePrice(input.amount)) {
+    return err("amount must be 0 or more.");
   }
   const currency = input.currency.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) {
@@ -941,7 +942,7 @@ export async function aiUpdateExpense(
   };
 
   if (input.amount !== undefined) {
-    if (!Number.isFinite(input.amount) || input.amount <= 0) return err("amount must be a positive number.");
+    if (!isValidExpensePrice(input.amount)) return err("amount must be 0 or more.");
     f.localPrice = input.amount;
   }
   if (input.currency !== undefined) {

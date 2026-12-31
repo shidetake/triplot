@@ -548,7 +548,7 @@
     "enterTitle": "Please enter a title.",
     "enterDates": "Please enter dates.",
     "invalidCurrency": "Invalid settlement currency.",
-    "pricePositive": "Amount must be a positive number.",
+    "priceInvalid": "Enter an amount of 0 or more.",
     "selectCurrency": "Please select a currency.",
     "ratePositive": "Exchange rate must be a positive number.",
     "selectCategory": "Please select a category.",
